@@ -6,7 +6,8 @@
 :root {
   --blue: #0049ff;
   --white: #f7f7f7;
-  --africa: #1463e2;      /* África “apagada” no mapa */
+  --africa: #1463e2;
+  --off: #0063e6;         /* continente “apagado” no mapa (cor do GIF) */
   --muted-blue: #4182e0;  /* rodapé na página azul */
   --muted-white: #a4b8d8; /* textos cinza na página branca */
 
@@ -40,7 +41,10 @@ body {
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
 }
-html:has(body.is-locked), body.is-locked { overflow: hidden; background: var(--white); }
+html:has(body.is-locked), body.is-locked { overflow: hidden; }
+/* Fundo branco só depois que a camada branca cobriu tudo (evita o retângulo
+   azul do GIF aparecer durante o fade) */
+html:has(body.is-how), body.is-how { background: var(--white); }
 
 h1, h2, p, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
@@ -93,7 +97,14 @@ svg { display: block; }
   margin-bottom: clamp(24px, 5svh, 56px);
 }
 .continents li { padding: .35em .1em; }
-.continents .is-out { color: var(--africa); }
+.continents li { transition: color .15s; }
+
+/* Ciclo do mapa (mesma sequência do GIF): o JS põe .off-am, .off-eu… no bloco
+   para apagar os continentes que ficam de fora em cada quadro. */
+.off-am [data-c="am"], .off-eu [data-c="eu"], .off-af [data-c="af"],
+.off-as [data-c="as"], .off-oc [data-c="oc"] { color: var(--off); }
+.off-am .c-am circle, .off-eu .c-eu circle, .off-af .c-af circle,
+.off-as .c-as circle, .off-oc .c-oc circle { fill: var(--off); }
 
 /* Mapa pontilhado */
 .map {
@@ -103,11 +114,10 @@ svg { display: block; }
 }
 .map circle {
   fill: var(--white);
-  transition: fill .5s, opacity .35s;
+  transition: fill .15s;
 }
-.map .c-af circle { fill: var(--africa); }
 
-/* Animação de entrada: o mundo “acende” e depois a África se apaga */
+/* Animação de entrada: as bolinhas aparecem da esquerda pra direita */
 @media (prefers-reduced-motion: no-preference) {
   .js .map circle {
     opacity: 0;
@@ -116,23 +126,18 @@ svg { display: block; }
     transform: scale(.2);
     animation: dot-in .6s var(--d, 0s) cubic-bezier(.2, .8, .2, 1.2) forwards;
   }
-  .js .map .c-af circle { fill: var(--white); animation-name: dot-in, af-out; animation-duration: .6s, .9s; animation-delay: var(--d, 0s), 1.9s; animation-fill-mode: forwards, forwards; animation-timing-function: cubic-bezier(.2,.8,.2,1.2), ease; }
-  .js .continents .is-out { animation: af-label 0.9s 1.9s both ease; }
   .js .hero__copy > * { opacity: 0; transform: translateY(14px); animation: rise .8s var(--ease) forwards; }
   .js .hero__copy > :nth-child(1) { animation-delay: 1.2s; }
   .js .hero__copy > :nth-child(2) { animation-delay: 1.35s; }
   .js .hero__copy > :nth-child(3) { animation-delay: 1.5s; }
   .js .hero__copy > :nth-child(4) { animation-delay: 1.65s; }
 
-  /* Depois da intro, libera as transições de hover */
+  /* Depois da entrada, solta as bolinhas para o ciclo trocar as cores */
   .js .is-ready .map circle { animation: none; opacity: 1; transform: none; }
-  .js .is-ready .map .c-af circle { fill: var(--africa); }
 
   .arrow circle { animation: bob 2.4s 3s ease-in-out infinite; }
 }
 @keyframes dot-in { to { opacity: 1; transform: scale(1); } }
-@keyframes af-out { from { fill: var(--white); } to { fill: var(--africa); } }
-@keyframes af-label { from { color: var(--white); } to { color: var(--africa); } }
 @keyframes rise { to { opacity: 1; transform: none; } }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 

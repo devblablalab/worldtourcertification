@@ -76,18 +76,46 @@ function setLang(lang) {
 langButtons.forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang)));
 setLang(pickInitialLang());
 
-/* ── Mapa: entrada animada ─────────────────────────────────────────────── */
+/* ── Mapa: entrada + ciclo de continentes ──────────────────────────────────
+   Mesma sequência do GIF Gif_Continentes_BG: 8 quadros de ~1 s, cada um com
+   um continente (ou mais) apagado. Lista = continentes apagados no quadro. */
 const map = document.querySelector(".map");
+const visual = document.querySelector(".hero__visual");
+const FRAMES = [
+  ["af", "as", "oc"],   // América + Europa
+  ["am", "eu", "oc"],   // África + Ásia
+  ["am", "af"],         // Europa + Ásia + Oceania
+  ["am"],               // tudo menos América
+  ["eu"],               // tudo menos Europa
+  ["af"],               // tudo menos África
+  ["as"],               // tudo menos Ásia
+  ["oc"],               // tudo menos Oceania
+];
+const FRAME_MS = 1000;
 
-if (map) {
+if (map && visual) {
   const width = map.viewBox.baseVal.width;
   map.querySelectorAll("circle").forEach((c) => {
     const x = c.cx.baseVal.value;
     // varre da esquerda pra direita com um pouco de aleatoriedade
     c.style.setProperty("--d", `${(x / width) * 1.1 + Math.random() * 0.25}s`);
   });
+
+  const ALL = ["am", "eu", "af", "as", "oc"];
+  const show = (i) => ALL.forEach((c) => visual.classList.toggle(`off-${c}`, FRAMES[i].includes(c)));
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  setTimeout(() => document.body.classList.add("is-ready"), reduce ? 0 : 2900);
+
+  if (reduce) {
+    document.body.classList.add("is-ready");
+    show(5);                 // parado: o mundo sem a África
+  } else {
+    let i = 0;
+    setTimeout(() => {
+      document.body.classList.add("is-ready");
+      show(i);
+      setInterval(() => { i = (i + 1) % FRAMES.length; show(i); }, FRAME_MS);
+    }, 1900);                // depois que as bolinhas terminam de entrar
+  }
 }
 
 /* ── Página “How it works” ─────────────────────────────────────────────────
@@ -118,11 +146,13 @@ function openHow() {
   blueParts.forEach((el) => (el.inert = true));
   openBtn.setAttribute("aria-expanded", "true");
   setHash(true);
+  hideTimer = setTimeout(() => document.body.classList.add("is-how"), 300);
 }
 
 function closeHow() {
+  clearTimeout(hideTimer);
   how.classList.remove("is-open");
-  document.body.classList.remove("is-locked");
+  document.body.classList.remove("is-locked", "is-how");
   themeColor.content = "#0049ff";
   blueParts.forEach((el) => (el.inert = false));
   openBtn.setAttribute("aria-expanded", "false");
